@@ -43,3 +43,16 @@ This app uses environment variables:
 ```powershell
 $env:PROVIDER_BASE_URL="https://provider.example.com"
 $env:PUBLIC_BASE_URL="https://our-app.test"
+```
+## Security considerations (identified issues)
+
+1. **No authentication between Gateway and middleware**  
+   `POST /gateway/transactions` should be protected (API key or HMAC signature).
+
+2. **Potential ID enumeration / IDOR risk**  
+   If `transaction_id` is predictable, `/transactions/auth/:id` can be guessed.  
+   Consider signed tokens or server-side validation.
+
+3. **Missing idempotency**  
+   Repeated init requests with the same `id` may create multiple provider transactions.  
+   Store mapping `id → transaction_id` to ensure idempotency.
