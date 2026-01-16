@@ -1,24 +1,45 @@
-# README
+# Gateway Middleware (Ruby on Rails)
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Small Ruby on Rails middleware sitting between a **Gateway** and a **Provider**.
 
-Things you may want to cover:
+The user interacts only with the Gateway. The Gateway talks to this middleware, and the middleware talks to the Provider.
 
-* Ruby version
+## Flow overview
 
-* System dependencies
+### 1) Gateway → Middleware (init)
+1. Gateway calls:
+   - `POST /gateway/transactions`
+   - JSON body example: `{ "amount": 1000, "currency": "EUR", "id": "unique_id" }`
+2. Middleware forwards to Provider:
+   - `POST {PROVIDER_BASE_URL}/transactions/init`
+   - expects: `{ "transaction_id": "123", "status": "pending" }`
+3. Middleware builds its own redirect URL:
+   - `{PUBLIC_BASE_URL}/transactions/auth/:transaction_id`
+4. Middleware returns to Gateway:
+   - `{ "redirect_url": "https://our-app.test/transactions/auth/123" }`
 
-* Configuration
+### 2) User → Middleware → Provider (auth)
+1. User is redirected by Gateway to:
+   - `GET /transactions/auth/:id`
+2. Middleware calls Provider:
+   - `PUT {PROVIDER_BASE_URL}/transactions/auth/:id`
+3. Middleware renders:
+   - `success` when Provider responds with HTTP 200 and `{ "status": "success" }`
+   - otherwise `failed`
 
-* Database creation
+## Endpoints
 
-* Database initialization
+- `POST /gateway/transactions` (Gateway-facing)
+- `GET  /transactions/auth/:id` (User-facing)
 
-* How to run the test suite
+## Configuration
 
-* Services (job queues, cache servers, search engines, etc.)
+This app uses environment variables:
 
-* Deployment instructions
+- `PROVIDER_BASE_URL` (default: `https://provider.example.com`)
+- `PUBLIC_BASE_URL`   (default: `https://our-app.test`)
 
-* ...
+### Windows PowerShell (current session)
+```powershell
+$env:PROVIDER_BASE_URL="https://provider.example.com"
+$env:PUBLIC_BASE_URL="https://our-app.test"
